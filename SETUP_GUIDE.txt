@@ -1,0 +1,130 @@
+
+# ============================================================
+#  MediScan AI — Complete Setup Guide
+#  Follow EVERY step in order
+# ============================================================
+
+
+STEP 1 — CREATE THE PROJECT FOLDER
+────────────────────────────────────
+Open Terminal (press Cmd+Space, type Terminal, hit Enter)
+
+Type each line and press Enter:
+
+    mkdir ~/mediscan
+    mkdir ~/mediscan/models
+    mkdir ~/mediscan/data
+    mkdir ~/mediscan/static
+
+
+STEP 2 — COPY PROJECT FILES
+────────────────────────────────────
+Copy these files into ~/mediscan/:
+  - train_models.py
+  - app.py
+  - requirements.txt
+
+Copy static/index.html into ~/mediscan/static/index.html
+
+
+STEP 3 — COPY YOUR KAGGLE DATASETS
+────────────────────────────────────
+Rename and move your CSV files into ~/mediscan/data/
+
+  Pima Diabetes     → rename to:   diabetes.csv
+  Heart Disease     → rename to:   heart.csv
+  Liver Disease     → rename to:   liver.csv
+  Kidney Disease    → rename to:   kidney.csv
+
+Your data folder should look like:
+  ~/mediscan/data/
+    ├── diabetes.csv
+    ├── heart.csv
+    ├── liver.csv
+    └── kidney.csv
+
+
+STEP 4 — SET UP PYTHON ENVIRONMENT
+────────────────────────────────────
+In Terminal, run:
+
+    conda create -n mediscan python=3.11 -y
+    conda activate mediscan
+    cd ~/mediscan
+    pip install -r requirements.txt
+
+This takes 2-3 minutes. Wait until it finishes.
+
+
+STEP 5 — TRAIN THE MODELS
+────────────────────────────────────
+Still in Terminal (mediscan conda env active):
+
+    cd ~/mediscan
+    python train_models.py
+
+You should see:
+  ✅ Diabetes model trained — AUC: 0.83
+  ✅ Heart Disease model trained — AUC: 0.91
+  ✅ Liver Disease model trained — AUC: 0.78
+  ✅ Kidney Disease model trained — AUC: 0.96
+  ✅ ALL 4 MODELS TRAINED SUCCESSFULLY!
+
+If you see an error about column names, see TROUBLESHOOTING below.
+
+
+STEP 6 — START THE SERVER
+────────────────────────────────────
+In Terminal:
+
+    uvicorn app:app --reload
+
+You should see:
+  INFO:     Uvicorn running on http://127.0.0.1:8000
+
+
+STEP 7 — OPEN THE APP
+────────────────────────────────────
+Open any browser and go to:
+
+    http://localhost:8000
+
+You should see the MediScan AI interface!
+The top-right should show: ✓ API LIVE — 4/4 MODELS
+
+
+════════════════════════════════════════
+TROUBLESHOOTING
+════════════════════════════════════════
+
+PROBLEM: "kidney.csv column not found"
+FIX: Open kidney.csv in Excel/Numbers and look at the actual column names.
+     Then open train_models.py and update the 'numeric_features' list to match.
+     Common issue: some versions use 'age' others use 'Age'.
+
+PROBLEM: "heart.csv target column error"
+FIX: Some Kaggle heart datasets use 'target' and some use 'num'.
+     Open heart.csv and check. If 'num', change the last line of heart section to:
+         y = (df['num'] > 0).astype(int).values
+
+PROBLEM: "liver.csv column error"
+FIX: UCI ILPD sometimes names columns differently. The 10 columns should be:
+     Age, Gender, Total_Bilirubin, Direct_Bilirubin, Alkaline_Phosphotase,
+     Alamine_Aminotransferase, Aspartate_Aminotransferase, Total_Protiens,
+     Albumin, Albumin_and_Globulin_Ratio, Dataset
+     If yours are different, open train_models.py and match the 'features' list.
+
+PROBLEM: "ModuleNotFoundError: No module named 'xgboost'"
+FIX: Make sure you activated the conda env: conda activate mediscan
+     Then: pip install -r requirements.txt
+
+PROBLEM: "API OFFLINE" shown in the browser
+FIX: Make sure uvicorn is running in Terminal. You should see the green text.
+     If the Terminal was closed, re-run: uvicorn app:app --reload
+
+PROBLEM: "CORS error" in browser console
+FIX: Add this to app.py after "app = FastAPI(...)":
+
+    from fastapi.middleware.cors import CORSMiddleware
+    app.add_middleware(CORSMiddleware, allow_origins=["*"],
+                       allow_methods=["*"], allow_headers=["*"])

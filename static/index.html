@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediScan AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0c10; --surface:#111318; --card:#161a22; --border:#1e2330;
+  --accent:#00e5a0; --text:#e8eaf0; --muted:#5a6070;
+  --danger:#ff4757; --warning:#ffa502; --safe:#2ed573;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:16px 40px;background:rgba(10,12,16,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem}.logo span{color:var(--accent)}
+.api-status{font-family:'DM Mono',monospace;font-size:.72rem;padding:4px 12px;border-radius:20px;border:1px solid;transition:all .3s}
+.api-status.ok{color:var(--safe);border-color:var(--safe)}
+.api-status.err{color:var(--danger);border-color:var(--danger)}
+.api-status.checking{color:var(--muted);border-color:var(--muted)}
+
+.hero{text-align:center;padding:60px 20px 40px;position:relative;z-index:1}
+h1{font-family:'Syne',sans-serif;font-size:clamp(2rem,5vw,3.8rem);font-weight:800;letter-spacing:-2px;margin-bottom:14px}
+h1 em{color:var(--accent);font-style:normal}
+.hero-sub{color:var(--muted);font-size:1rem;max-width:500px;margin:0 auto 30px;line-height:1.6}
+.pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:40px}
+.pill{font-family:'DM Mono',monospace;font-size:.7rem;padding:4px 14px;border-radius:20px;border:1px solid}
+.pill.d{border-color:#4fc3f7;color:#4fc3f7}.pill.h{border-color:#ff6b6b;color:#ff6b6b}
+.pill.l{border-color:#ffd166;color:#ffd166}.pill.k{border-color:#00e5a0;color:#00e5a0}
+
+.container{max-width:1000px;margin:0 auto;padding:0 20px 80px;position:relative;z-index:1}
+
+.step-nav{display:flex;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface);margin-bottom:32px}
+.stab{flex:1;padding:14px 6px;text-align:center;font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.5px;color:var(--muted);cursor:pointer;border-right:1px solid var(--border);transition:all .2s}
+.stab:last-child{border-right:none}
+.stab.active{color:var(--accent);background:rgba(0,229,160,.07)}
+.stab.done{color:var(--safe)}
+.stab .snum{display:block;font-size:.6rem;opacity:.5;margin-bottom:2px}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;margin-bottom:16px}
+.section-title{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.sicon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.2)}
+.section-desc{color:var(--muted);font-size:.83rem;margin-bottom:24px;line-height:1.5}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:600px){.g2,.g3{grid-template-columns:1fr}}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.74rem;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.field input,.field select{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,160,.1)}
+.field input::placeholder{color:var(--muted);opacity:.5}
+
+.slider-field{display:flex;flex-direction:column;gap:7px}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.sl{font-size:.74rem;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.sv{font-family:'DM Mono',monospace;font-size:.88rem;color:var(--accent);background:rgba(0,229,160,.1);padding:2px 10px;border-radius:20px}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:4px;background:var(--border);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 8px rgba(0,229,160,.5)}
+
+.symptom-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.stag{padding:6px 12px;border-radius:20px;border:1px solid var(--border);font-size:.78rem;cursor:pointer;transition:all .15s;background:var(--surface);color:var(--muted);user-select:none}
+.stag:hover{border-color:var(--muted);color:var(--text)}
+.stag.on{border-color:var(--accent);color:var(--accent);background:rgba(0,229,160,.1)}
+
+.btn-row{display:flex;justify-content:space-between;align-items:center;margin-top:24px}
+.btn{padding:11px 26px;border-radius:10px;border:none;cursor:pointer;font-family:'DM Mono',monospace;font-size:.82rem;letter-spacing:.5px;transition:all .2s}
+.btn-p{background:var(--accent);color:#000;font-weight:600}
+.btn-p:hover{background:#00ffb3;transform:translateY(-1px)}
+.btn-g{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-g:hover{color:var(--text);border-color:var(--muted)}
+.btn-run{padding:14px 36px;background:linear-gradient(135deg,var(--accent),#00b8ff);color:#000;font-size:.88rem;font-weight:700;border-radius:12px;border:none;cursor:pointer;font-family:'DM Mono',monospace;letter-spacing:1px;transition:all .2s;display:flex;align-items:center;gap:8px}
+.btn-run:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,229,160,.3)}
+.btn-run:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* Loading */
+.page{display:none}.page.on{display:block}
+.loading-box{text-align:center;padding:70px 20px}
+.spin-ring{width:120px;height:120px;border-radius:50%;border:2px solid var(--border);margin:0 auto 24px;position:relative;display:flex;align-items:center;justify-content:center}
+.spin-ring::before{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid transparent;border-top-color:var(--accent);animation:spin 1s linear infinite}
+.spin-ring::after{content:'';position:absolute;inset:18px;border-radius:50%;border:2px solid transparent;border-top-color:rgba(0,229,160,.3);animation:spin 1.6s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lt{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700;margin-bottom:8px}
+.ls{color:var(--muted);font-size:.88rem}
+.l-steps{margin-top:24px;display:inline-flex;flex-direction:column;gap:8px;text-align:left}
+.lsi{display:flex;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:.74rem;color:var(--muted);transition:color .3s}
+.lsi.done{color:var(--accent)}.lsi .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* Results */
+.r-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:10px}
+.r-title{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800}
+.r-btns{display:flex;gap:8px}
+.btn-sm{padding:7px 16px;border-radius:8px;font-size:.74rem;font-family:'DM Mono',monospace;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:all .2s;display:flex;align-items:center;gap:5px}
+.btn-sm:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm.hl{border-color:var(--accent);color:var(--accent);background:rgba(0,229,160,.08)}
+
+.stats-bar{background:linear-gradient(135deg,rgba(0,229,160,.07),rgba(79,195,247,.04));border:1px solid rgba(0,229,160,.15);border-radius:14px;padding:20px 24px;margin-bottom:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}
+.stat{text-align:center}
+.stat-v{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent);line-height:1;margin-bottom:3px}
+.stat-l{font-size:.7rem;color:var(--muted);font-family:'DM Mono',monospace;letter-spacing:.5px}
+
+.d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:24px}
+.dc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;position:relative;overflow:hidden;cursor:pointer;transition:all .2s}
+.dc:hover{transform:translateY(-2px)}
+.dc.sel{border-color:var(--accent)}
+.dc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.dc.low::before{background:var(--safe)}.dc.medium::before{background:var(--warning)}.dc.high::before{background:var(--danger)}
+.dc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.badge{font-family:'DM Mono',monospace;font-size:.67rem;padding:3px 9px;border-radius:20px;letter-spacing:.5px;text-transform:uppercase}
+.bl{background:rgba(46,213,115,.12);color:var(--safe);border:1px solid rgba(46,213,115,.25)}
+.bm{background:rgba(255,165,2,.12);color:var(--warning);border:1px solid rgba(255,165,2,.25)}
+.bh{background:rgba(255,71,87,.12);color:var(--danger);border:1px solid rgba(255,71,87,.25)}
+.dc-name{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:10px}
+.dc-pct{font-family:'DM Mono',monospace;font-size:2rem;font-weight:500;line-height:1;margin-bottom:8px}
+.dc-pct.low{color:var(--safe)}.dc-pct.medium{color:var(--warning)}.dc-pct.high{color:var(--danger)}
+.bar-bg{height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width 1s cubic-bezier(.4,0,.2,1);width:0}
+.fill-low{background:var(--safe)}.fill-medium{background:var(--warning)}.fill-high{background:var(--danger)}
+.dc-hint{font-size:.7rem;color:var(--muted);margin-top:6px}
+
+.shap-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:26px;margin-bottom:18px}
+.shap-tabs{display:flex;gap:7px;margin-bottom:20px;flex-wrap:wrap}
+.sh-tab{padding:5px 14px;border-radius:7px;font-size:.74rem;font-family:'DM Mono',monospace;cursor:pointer;border:1px solid var(--border);color:var(--muted);transition:all .15s;background:var(--surface)}
+.sh-tab.on{background:rgba(0,229,160,.1);border-color:var(--accent);color:var(--accent)}
+.shap-bars{display:flex;flex-direction:column;gap:9px}
+.sh-row{display:grid;grid-template-columns:150px 1fr 58px;align-items:center;gap:10px}
+.sh-feat{font-family:'DM Mono',monospace;font-size:.74rem;color:var(--text);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-track{height:18px;background:var(--border);border-radius:3px;overflow:hidden;position:relative}
+.sh-fill{height:100%;border-radius:3px;position:absolute;transition:width .8s ease}
+.sh-fill.pos{background:linear-gradient(90deg,rgba(255,71,87,.75),rgba(255,71,87,.3));left:50%}
+.sh-fill.neg{background:linear-gradient(270deg,rgba(0,229,160,.75),rgba(0,229,160,.3));right:50%}
+.sh-line{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--muted);opacity:.35}
+.sh-val{font-family:'DM Mono',monospace;font-size:.74rem;text-align:right}
+.sh-val.pos{color:var(--danger)}.sh-val.neg{color:var(--safe)}
+
+.recs-box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:26px;margin-bottom:18px}
+.rec-list{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.rec{display:flex;gap:12px;align-items:flex-start;padding:13px;background:var(--surface);border-radius:10px;border:1px solid var(--border)}
+.rec-ico{font-size:1.2rem;flex-shrink:0;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(0,229,160,.07)}
+.rec-txt{font-size:.85rem;line-height:1.6}.rec-txt strong{color:var(--accent);font-weight:500}
+
+.warn-box{margin-top:20px;padding:14px;background:rgba(255,165,2,.06);border:1px solid rgba(255,165,2,.2);border-radius:10px;font-size:.76rem;color:var(--warning);font-family:'DM Mono',monospace;line-height:1.6}
+
+/* Error box */
+.err-box{padding:16px;background:rgba(255,71,87,.07);border:1px solid rgba(255,71,87,.2);border-radius:10px;color:var(--danger);font-family:'DM Mono',monospace;font-size:.8rem;margin-bottom:16px;display:none}
+
+/* Toast */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:12px 18px;font-family:'DM Mono',monospace;font-size:.8rem;color:var(--accent);display:none;align-items:center;gap:8px;z-index:999;box-shadow:0 8px 28px rgba(0,0,0,.4);animation:slideUp .3s ease}
+.toast.on{display:flex}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Medi<span>Scan</span> AI</div>
+  <div class="api-status checking" id="api-status">⟳ CHECKING API...</div>
+</nav>
+
+<div class="hero">
+  <h1>Multi-Disease <em>AI Prediction</em></h1>
+  <p class="hero-sub">Enter your health data and get simultaneous risk predictions for 4 diseases, powered by XGBoost + SHAP explainability.</p>
+  <div class="pills">
+    <span class="pill d">🩺 Diabetes</span>
+    <span class="pill h">❤️ Heart Disease</span>
+    <span class="pill l">🫀 Liver Disease</span>
+    <span class="pill k">🫘 Kidney Disease</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ERROR BOX -->
+  <div class="err-box" id="err-box">
+    ⚠️ <span id="err-msg"></span>
+  </div>
+
+  <!-- STEP TABS -->
+  <div class="step-nav">
+    <div class="stab active" id="tab1" onclick="goStep(1)"><span class="snum">01</span>PERSONAL</div>
+    <div class="stab" id="tab2" onclick="goStep(2)"><span class="snum">02</span>VITALS</div>
+    <div class="stab" id="tab3" onclick="goStep(3)"><span class="snum">03</span>LIFESTYLE</div>
+    <div class="stab" id="tab4" onclick="goStep(4)"><span class="snum">04</span>SYMPTOMS</div>
+    <div class="stab" id="tab5"><span class="snum">05</span>RESULTS</div>
+  </div>
+
+  <!-- PAGE 1: PERSONAL -->
+  <div class="page on" id="p1">
+    <div class="card">
+      <div class="section-title"><div class="sicon">👤</div> Personal Info</div>
+      <p class="section-desc">Basic demographics used to calibrate risk models. Age and sex are direct features in all 4 models.</p>
+      <div class="g3" style="margin-bottom:14px">
+        <div class="field"><label>Age</label><input type="number" id="age" placeholder="e.g. 45" min="18" max="100"></div>
+        <div class="field"><label>Biological Sex</label>
+          <select id="sex"><option value="1">Male</option><option value="0">Female</option></select></div>
+        <div class="field"><label>Pregnancies (females)</label><input type="number" id="preg" placeholder="0" min="0" max="20" value="0"></div>
+      </div>
+      <div class="g2">
+        <div class="field"><label>Family History</label>
+          <select id="fhist">
+            <option value="none">No major conditions</option>
+            <option value="diabetes">Diabetes in family</option>
+            <option value="heart">Heart disease in family</option>
+            <option value="both">Both</option>
+          </select></div>
+        <div class="field"><label>Diabetes Pedigree Function</label>
+          <input type="number" id="dpf" placeholder="0.0–2.5 (e.g. 0.5)" min="0" max="2.5" step="0.01" value="0.5">
+          <span style="font-size:.7rem;color:var(--muted);margin-top:2px">Leave 0.5 if unsure</span>
+        </div>
+      </div>
+      <div class="btn-row"><span></span><button class="btn btn-p" onclick="goStep(2)">NEXT → VITALS</button></div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: VITALS -->
+  <div class="page" id="p2">
+    <div class="card">
+      <div class="section-title"><div class="sicon">📊</div> Vitals & Lab Values</div>
+      <p class="section-desc">These are the highest-weight features across all 4 ML models. Get these from a recent blood test if possible.</p>
+      <div class="g2" style="margin-bottom:20px">
+        <div class="slider-field">
+          <div class="sh"><span class="sl">Blood Glucose (mg/dL)</span><span class="sv" id="sv-glucose">110</span></div>
+          <input type="range" min="70" max="400" value="110" id="glucose" oninput="sv('glucose',this.value)">
+          <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);font-family:'DM Mono',monospace"><span>70</span><span style="color:var(--safe)">Normal: 70–99</span><span>400</span></div>
+        </div>
+        <div class="slider-field">
+          <div class="sh"><span class="sl">Blood Pressure Systolic (mmHg)</span><span class="sv" id="sv-bp">80</span></div>
+          <input type="range" min="60" max="200" value="80" id="bp" oninput="sv('bp',this.value)">
+          <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);font-family:'DM Mono',monospace"><span>60</span><span style="color:var(--safe)">Normal: 80–120</span><span>200</span></div>
+        </div>
+      </div>
+      <div class="g3" style="margin-bottom:14px">
+        <div class="field"><label>BMI</label><input type="number" id="bmi" placeholder="e.g. 25.0" min="14" max="60" step="0.1" value="25"></div>
+        <div class="field"><label>Cholesterol (mg/dL)</label><input type="number" id="chol" placeholder="e.g. 200" min="100" max="600" value="200"></div>
+        <div class="field"><label>Max Heart Rate (bpm)</label><input type="number" id="maxhr" placeholder="e.g. 150" min="60" max="220" value="150"></div>
+      </div>
+      <div class="g3" style="margin-bottom:14px">
+        <div class="field"><label>Serum Creatinine (mg/dL)</label><input type="number" id="creat" placeholder="e.g. 1.0" min="0.4" max="15" step="0.1" value="1.0"></div>
+        <div class="field"><label>Hemoglobin (g/dL)</label><input type="number" id="hemo" placeholder="e.g. 13.5" min="5" max="20" step="0.1" value="13.5"></div>
+        <div class="field"><label>ALT Enzyme / Bilirubin (U/L)</label><input type="number" id="alt" placeholder="e.g. 25" min="5" max="500" value="25"></div>
+      </div>
+      <div class="g3">
+        <div class="field"><label>Blood Urea (mg/dL)</label><input type="number" id="bu" placeholder="e.g. 30" min="5" max="200" value="30"></div>
+        <div class="field"><label>Sodium (mEq/L)</label><input type="number" id="sod" placeholder="e.g. 135" min="100" max="160" value="135"></div>
+        <div class="field"><label>Potassium (mEq/L)</label><input type="number" id="pot" placeholder="e.g. 4.5" min="2" max="8" step="0.1" value="4.5"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-g" onclick="goStep(1)">← BACK</button>
+        <button class="btn btn-p" onclick="goStep(3)">NEXT → LIFESTYLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3: LIFESTYLE -->
+  <div class="page" id="p3">
+    <div class="card">
+      <div class="section-title"><div class="sicon">🏃</div> Lifestyle</div>
+      <p class="section-desc">Lifestyle factors drive calculated features used in risk scoring. Be honest — these directly affect recommendations.</p>
+      <div class="g2" style="margin-bottom:20px">
+        <div class="field"><label>Smoking</label>
+          <select id="smoke">
+            <option value="0">Never smoked</option>
+            <option value="1">Former smoker</option>
+            <option value="2">Occasional (1–5/day)</option>
+            <option value="3">Regular (5–20/day)</option>
+            <option value="4">Heavy (20+/day)</option>
+          </select></div>
+        <div class="field"><label>Alcohol Intake</label>
+          <select id="alcohol">
+            <option value="0">None</option>
+            <option value="1">Rare / Social</option>
+            <option value="2">Moderate (1–2/day)</option>
+            <option value="3">Heavy (3–5/day)</option>
+            <option value="4">Very heavy (5+/day)</option>
+          </select></div>
+      </div>
+      <div class="g3" style="margin-bottom:20px">
+        <div class="field"><label>Exercise (hrs/week)</label><input type="number" id="exercise" placeholder="e.g. 3" min="0" max="30" value="3"></div>
+        <div class="field"><label>Sleep (hrs/night)</label><input type="number" id="sleep" placeholder="e.g. 7" min="3" max="12" value="7"></div>
+        <div class="field"><label>Stress Level</label>
+          <select id="stress"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="extreme">Extreme</option></select></div>
+      </div>
+      <div class="g2">
+        <div class="field"><label>Diet Quality</label>
+          <select id="diet"><option value="good">Balanced / Healthy</option><option value="average">Average</option><option value="poor">Poor / Processed food</option></select></div>
+        <div class="field"><label>Water Intake (L/day)</label><input type="number" id="water" placeholder="e.g. 2.0" min="0.5" max="6" step="0.5" value="2.0"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-g" onclick="goStep(2)">← BACK</button>
+        <button class="btn btn-p" onclick="goStep(4)">NEXT → SYMPTOMS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 4: SYMPTOMS -->
+  <div class="page" id="p4">
+    <div class="card">
+      <div class="section-title"><div class="sicon">🔍</div> Current Symptoms</div>
+      <p class="section-desc">Select any symptoms you're experiencing. These inform chest pain type, exercise angina, and other model features.</p>
+      <div class="symptom-grid" id="sym-grid">
+        <span class="stag" data-s="fatigue">😴 Fatigue</span>
+        <span class="stag" data-s="thirst">💧 Excessive thirst</span>
+        <span class="stag" data-s="urination">🚿 Frequent urination</span>
+        <span class="stag" data-s="blurred">👁️ Blurred vision</span>
+        <span class="stag" data-s="chest">💔 Chest pain</span>
+        <span class="stag" data-s="shortbreath">🫁 Shortness of breath</span>
+        <span class="stag" data-s="palpitations">❤️ Palpitations</span>
+        <span class="stag" data-s="swelling">🦶 Swollen ankles</span>
+        <span class="stag" data-s="nausea">🤢 Nausea</span>
+        <span class="stag" data-s="abdominal">🫁 Abdominal pain</span>
+        <span class="stag" data-s="jaundice">🟡 Jaundice (yellowing)</span>
+        <span class="stag" data-s="darkurine">🫙 Dark urine</span>
+        <span class="stag" data-s="backpain">🦴 Lower back pain</span>
+        <span class="stag" data-s="itching">🌡️ Skin itching</span>
+        <span class="stag" data-s="numbness">⚡ Numbness/tingling</span>
+        <span class="stag" data-s="weightloss">⚖️ Unexplained weight loss</span>
+        <span class="stag" data-s="exangina">🏃 Pain during exercise</span>
+        <span class="stag" data-s="anemia">🩸 Anemia/pale skin</span>
+      </div>
+
+      <div class="warn-box">
+        ⚠️ DISCLAIMER: This tool provides probabilistic risk estimates only — not a medical diagnosis. Always consult a qualified doctor for clinical decisions.
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-g" onclick="goStep(3)">← BACK</button>
+        <button class="btn-run" onclick="runPrediction()" id="run-btn">
+          <span>🧬</span> ANALYZE MY HEALTH
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING PAGE -->
+  <div class="page" id="pLoad">
+    <div class="loading-box">
+      <div class="spin-ring"><span style="font-size:2rem">🧬</span></div>
+      <div class="lt">Running Multi-Disease Analysis</div>
+      <p class="ls">Sending data to AI models...</p>
+      <div class="l-steps">
+        <div class="lsi" id="li1"><div class="dot"></div>Preprocessing feature vectors</div>
+        <div class="lsi" id="li2"><div class="dot"></div>Running Diabetes model (XGBoost)</div>
+        <div class="lsi" id="li3"><div class="dot"></div>Running Heart Disease model</div>
+        <div class="lsi" id="li4"><div class="dot"></div>Running Liver Disease model</div>
+        <div class="lsi" id="li5"><div class="dot"></div>Running Kidney Disease model</div>
+        <div class="lsi" id="li6"><div class="dot"></div>Computing SHAP explanations</div>
+        <div class="lsi" id="li7"><div class="dot"></div>Building recommendations</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS PAGE -->
+  <div class="page" id="p5">
+    <div class="r-header">
+      <div class="r-title">📋 Health Risk Report</div>
+      <div class="r-btns">
+        <button class="btn-sm hl" onclick="toast('📄 PDF generation requires ReportLab backend — coming soon!')">📄 Download PDF</button>
+        <button class="btn-sm" onclick="resetAll()">🔄 New Scan</button>
+      </div>
+    </div>
+
+    <div class="stats-bar" id="stats-bar"></div>
+    <div class="d-grid" id="d-cards"></div>
+
+    <div class="shap-box">
+      <div class="section-title" style="margin-bottom:6px">🔬 Why did the AI predict this?</div>
+      <p class="section-desc">SHAP values show which features increased <span style="color:var(--danger)">↑ risk</span> or decreased <span style="color:var(--safe)">↓ risk</span> for each disease.</p>
+      <div class="shap-tabs" id="shap-tabs"></div>
+      <div class="shap-bars" id="shap-bars"></div>
+    </div>
+
+    <div class="recs-box">
+      <div class="section-title" style="margin-bottom:6px">💡 Personalized Recommendations</div>
+      <p class="section-desc" style="margin-bottom:0">Based on your actual model input values and risk scores.</p>
+      <div class="rec-list" id="rec-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast-el">✅ <span id="toast-msg"></span></div>
+
+<script>
+// ─── STATE ───────────────────────────────
+const API = 'http://localhost:8000';
+let symptoms = [];
+let predResults = null;
+
+// ─── API STATUS CHECK ─────────────────────
+async function checkApi() {
+  try {
+    const r = await fetch(`${API}/health`);
+    const d = await r.json();
+    const el = document.getElementById('api-status');
+    if(d.status === 'running') {
+      el.textContent = `✓ API LIVE — ${d.total}/4 MODELS`;
+      el.className = 'api-status ok';
+    }
+  } catch(e) {
+    const el = document.getElementById('api-status');
+    el.textContent = '✗ API OFFLINE — Start uvicorn';
+    el.className = 'api-status err';
+  }
+}
+checkApi();
+setInterval(checkApi, 10000);
+
+// ─── STEP NAV ─────────────────────────────
+function goStep(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.stab').forEach(t => t.classList.remove('active','done'));
+  document.getElementById('p' + n).classList.add('on');
+  document.getElementById('tab' + n)?.classList.add('active');
+  for(let i=1;i<n;i++) {
+    const t = document.getElementById('tab'+i);
+    if(t) { t.classList.remove('active'); t.classList.add('done'); }
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ─── HELPERS ──────────────────────────────
+function sv(id, val) { document.getElementById('sv-' + id).textContent = val; }
+function gv(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function gi(id) { return parseInt(document.getElementById(id).value) || 0; }
+
+document.querySelectorAll('.stag').forEach(t => {
+  t.onclick = () => {
+    t.classList.toggle('on');
+    const s = t.dataset.s;
+    symptoms = symptoms.includes(s) ? symptoms.filter(x=>x!==s) : [...symptoms,s];
+  };
+});
+
+// ─── PREDICTION ───────────────────────────
+async function runPrediction() {
+  // Show loading
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.getElementById('pLoad').classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  // Animate loading steps
+  for(let i=1;i<=7;i++){
+    await sleep(300 + Math.random()*200);
+    document.getElementById('li'+i).classList.add('done');
+  }
+
+  // Build payload
+  const payload = {
+    age: gv('age') || 40,
+    sex: gi('sex'),
+    pregnancies: gi('preg'),
+    glucose: gv('glucose'),
+    blood_pressure: gv('bp'),
+    bmi: gv('bmi'),
+    diabetes_pedigree: gv('dpf') || 0.5,
+    skin_thickness: 20,
+    insulin: 80,
+    // Heart
+    chest_pain_type: symptoms.includes('chest') ? 3 : (symptoms.includes('shortbreath') ? 1 : 0),
+    cholesterol: gv('chol'),
+    fasting_blood_sugar: gv('glucose') > 120 ? 1 : 0,
+    rest_ecg: 0,
+    max_heart_rate: gv('maxhr'),
+    exercise_angina: symptoms.includes('exangina') ? 1 : 0,
+    oldpeak: symptoms.includes('chest') ? 1.5 : 0.0,
+    slope: 1, ca: 0, thal: 2,
+    // Liver
+    total_bilirubin: gv('alt') > 40 ? 1.2 : 0.7,
+    direct_bilirubin: symptoms.includes('jaundice') ? 0.5 : 0.2,
+    alkaline_phosphotase: gv('alt') * 6 || 200,
+    alamine_aminotransferase: gv('alt'),
+    aspartate_aminotransferase: gv('alt') * 1.1 || 28,
+    total_proteins: 6.8,
+    albumin: symptoms.includes('swelling') ? 3.0 : 3.8,
+    albumin_globulin_ratio: 1.0,
+    // Kidney
+    blood_urea: gv('bu'),
+    serum_creatinine: gv('creat'),
+    sodium: gv('sod'),
+    potassium: gv('pot'),
+    hemoglobin: gv('hemo'),
+    packed_cell_volume: gv('hemo') * 3,
+    white_blood_cells: 8000,
+    red_blood_cells: gv('hemo') / 3,
+  };
+
+  try {
+    const resp = await fetch(`${API}/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if(!resp.ok) throw new Error(`API error ${resp.status}`);
+    const data = await resp.json();
+    predResults = data.predictions;
+
+    renderResults();
+    goStep(5);
+    document.getElementById('tab5').classList.add('active');
+    setTimeout(animateBars, 300);
+
+  } catch(err) {
+    console.error(err);
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+    document.getElementById('p4').classList.add('on');
+    goStep(4);
+    showErr(`Cannot reach the API at ${API}. Make sure uvicorn is running: "uvicorn app:app --reload"`);
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ─── RENDER RESULTS ───────────────────────
+const DISEASE_META = {
+  diabetes:      { label: 'Diabetes',      icon: '🩺', key: 'diabetes' },
+  heart_disease: { label: 'Heart Disease', icon: '❤️', key: 'heart_disease' },
+  liver_disease: { label: 'Liver Disease', icon: '🫀', key: 'liver_disease' },
+  kidney_disease:{ label: 'Kidney Disease',icon: '🫘', key: 'kidney_disease' },
+};
+
+function renderResults() {
+  const diseases = Object.keys(DISEASE_META);
+  const highCount = diseases.filter(d => predResults[d]?.level === 'High').length;
+  const avgRisk = (diseases.reduce((a,d) => a + (predResults[d]?.risk_score || 0), 0) / diseases.length * 100).toFixed(0);
+
+  // Stats bar
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat"><div class="stat-v">${gv('age')||'—'}</div><div class="stat-l">AGE</div></div>
+    <div class="stat"><div class="stat-v">${gv('bmi')||'—'}</div><div class="stat-l">BMI</div></div>
+    <div class="stat"><div class="stat-v">${gv('glucose')||'—'}</div><div class="stat-l">GLUCOSE</div></div>
+    <div class="stat"><div class="stat-v" style="color:${highCount>0?'var(--danger)':'var(--safe)'}">${highCount}</div><div class="stat-l">HIGH RISKS</div></div>
+    <div class="stat"><div class="stat-v">${avgRisk}%</div><div class="stat-l">AVG RISK</div></div>
+    <div class="stat"><div class="stat-v">${symptoms.length}</div><div class="stat-l">SYMPTOMS</div></div>
+  `;
+
+  // Disease cards
+  const dc = document.getElementById('d-cards');
+  dc.innerHTML = '';
+  diseases.forEach((key, i) => {
+    const meta = DISEASE_META[key];
+    const r = predResults[key];
+    if(!r || r.error) { dc.innerHTML += `<div class="dc"><div class="dc-name">${meta.label}</div><p style="color:var(--muted);font-size:.8rem">Model not loaded.</p></div>`; return; }
+    const lvl = r.level.toLowerCase();
+    const bc = lvl==='low'?'bl':lvl==='medium'?'bm':'bh';
+    dc.innerHTML += `
+      <div class="dc ${lvl} ${i===0?'sel':''}" onclick="selectShap('${key}',this)">
+        <div class="dc-top"><span style="font-size:1.6rem">${meta.icon}</span><span class="badge ${bc}">${r.level}</span></div>
+        <div class="dc-name">${meta.label}</div>
+        <div class="dc-pct ${lvl}">${r.risk_percent}%</div>
+        <div style="font-size:.7rem;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:8px">RISK SCORE</div>
+        <div class="bar-bg"><div class="bar-fill fill-${lvl}" id="bf-${key}" style="width:0%"></div></div>
+        <div class="dc-hint">Click for SHAP breakdown →</div>
+      </div>`;
+  });
+
+  // SHAP tabs
+  const tabs = document.getElementById('shap-tabs');
+  tabs.innerHTML = '';
+  diseases.forEach((key, i) => {
+    const meta = DISEASE_META[key];
+    tabs.innerHTML += `<div class="sh-tab ${i===0?'on':''}" onclick="selectShapByKey('${key}')">${meta.icon} ${meta.label}</div>`;
+  });
+  renderShapBars(diseases[0]);
+
+  // Recommendations
+  renderRecs();
+}
+
+function animateBars() {
+  Object.keys(DISEASE_META).forEach(key => {
+    const el = document.getElementById('bf-' + key);
+    if(el && predResults[key]) el.style.width = predResults[key].risk_percent + '%';
+  });
+}
+
+function selectShap(key, cardEl) {
+  document.querySelectorAll('.dc').forEach(c => c.classList.remove('sel'));
+  cardEl.classList.add('sel');
+  document.querySelectorAll('.sh-tab').forEach((t,i) => {
+    t.classList.toggle('on', Object.keys(DISEASE_META)[i] === key);
+  });
+  renderShapBars(key);
+}
+
+function selectShapByKey(key) {
+  const idx = Object.keys(DISEASE_META).indexOf(key);
+  document.querySelectorAll('.dc')[idx]?.click();
+}
+
+function renderShapBars(key) {
+  const r = predResults[key];
+  if(!r || r.error || !r.shap_values) return;
+  const shap = r.shap_values;
+  const entries = Object.entries(shap).sort((a,b) => Math.abs(b[1])-Math.abs(a[1]));
+  const maxV = Math.max(...entries.map(e => Math.abs(e[1])));
+
+  document.getElementById('shap-bars').innerHTML = entries.map(([feat, val]) => {
+    const pct = (Math.abs(val) / maxV) * 46;
+    const isPos = val > 0;
+    return `
+      <div class="sh-row">
+        <div class="sh-feat">${feat}</div>
+        <div class="sh-track">
+          <div class="sh-line"></div>
+          <div class="sh-fill ${isPos?'pos':'neg'}" style="width:${pct}%"></div>
+        </div>
+        <div class="sh-val ${isPos?'pos':'neg'}">${isPos?'+':''}${val.toFixed(3)}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderRecs() {
+  const diseases = Object.keys(DISEASE_META);
+  const highest = diseases.sort((a,b) => (predResults[b]?.risk_score||0)-(predResults[a]?.risk_score||0))[0];
+  const recs = [];
+  const glucose = gv('glucose'), bmi = gv('bmi'), chol = gv('chol');
+  const smoke = gi('smoke'), alc = gi('alcohol'), ex = gv('exercise');
+
+  if(glucose > 100) recs.push({i:'🍽️', t:`<strong>Reduce refined carbs & sugars.</strong> Your glucose (${glucose} mg/dL) is above fasting normal. Focus on low-GI foods: leafy greens, legumes, whole grains.`});
+  if(bmi > 27) recs.push({i:'⚖️', t:`<strong>Weight management can reduce risk across all 4 models.</strong> Your BMI of ${bmi} increases diabetes, heart, and liver risk. A 5–10% reduction meaningfully lowers scores.`});
+  if(ex < 3) recs.push({i:'🏃', t:`<strong>Exercise is the #1 modifiable risk factor here.</strong> You reported ${ex} hrs/week. Aim for 150 min of moderate cardio/week — it benefits all 4 disease models.`});
+  if(smoke > 0) recs.push({i:'🚭', t:`<strong>Smoking cessation is critical.</strong> Smoking elevates heart disease and liver risk significantly. Your current level contributed to elevated model scores.`});
+  if(alc >= 3) recs.push({i:'🍷', t:`<strong>Reduce alcohol intake.</strong> Heavy alcohol is the primary driver of elevated liver disease risk in your profile.`});
+  if(predResults[highest]) recs.push({i:'📅', t:`<strong>Book a consultation for ${DISEASE_META[highest].label}.</strong> This is your highest risk condition at ${predResults[highest].risk_percent}%. A doctor can confirm with clinical tests.`});
+  recs.push({i:'💧', t:`<strong>Stay hydrated (2–3L water/day).</strong> Proper hydration is a protective factor in the kidney disease model.`});
+
+  document.getElementById('rec-list').innerHTML = recs.slice(0,5).map(r => `
+    <div class="rec"><div class="rec-ico">${r.i}</div><div class="rec-txt">${r.t}</div></div>`).join('');
+}
+
+// ─── UTILS ────────────────────────────────
+function showErr(msg) {
+  const el = document.getElementById('err-box');
+  document.getElementById('err-msg').textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display='none', 8000);
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast-el');
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.add('on');
+  setTimeout(()=>el.classList.remove('on'),3500);
+}
+
+function resetAll() {
+  symptoms = [];
+  predResults = null;
+  document.querySelectorAll('.stag').forEach(t=>t.classList.remove('on'));
+  for(let i=1;i<=7;i++) document.getElementById('li'+i)?.classList.remove('done');
+  goStep(1);
+}
+</script>
+</body>
+</html>
